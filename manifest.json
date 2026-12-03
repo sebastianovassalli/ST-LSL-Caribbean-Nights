@@ -1,0 +1,10 @@
+{
+  "display_name": "Caribbean Nights RPG",
+  "loading_order": 50,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Caribbean Nights — fan project",
+  "version": "1.2.0"
+}
