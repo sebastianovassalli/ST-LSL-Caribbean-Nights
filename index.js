@@ -97,11 +97,12 @@ function parse(text){
 function snapshot(c){for(let i=c.chat.length-1;i>=0;i--){const m=c.chat[i];if(m.is_user||m.is_system)continue;const line=parse(m.mes);if(line)return {line,source:JSON.stringify([i,m.swipe_id??0,m.mes])}}return null}
 function render(){
  const c=C();if(!panel||!c)return;panel.hidden=!game(c)||!c.chatId;if(panel.hidden){c.setExtensionPrompt?.(KEY,'',1,0,false,0);return}
- content.hidden=collapsed;content.replaceChildren();if(collapsed)return;
+ content.hidden=collapsed;content.replaceChildren();
  const nav=E('div',undefined,'cn12-row');for(const t of ['État','Carte','Portraits'])nav.append(B(t,()=>{tab=t;render()}));content.append(nav);
  const snap=snapshot(c),saved=c.chatMetadata?.[KEY],line=snap&&saved?.source===snap.source? saved.override:snap?.line;
  if(line)c.setExtensionPrompt?.(KEY,'Dernier état valide à respecter : '+line+'\nTermine les réponses narratives par le bloc État complet au même format. Ne décide jamais à la place de Larry.',1,0,false,0,()=>!!game(C()));
  else c.setExtensionPrompt?.(KEY,'',1,0,false,0);
+ if(collapsed)return;
  if(tab==='État'){
  content.append(E('p',line||'Aucun état complet dans les messages.'));
  if(snap)content.append(B('Corriger état',async()=>{const v=prompt('Bloc État complet :',line);if(v===null)return;const corrected=parse(v);if(!corrected){alert('Format invalide.');return}const now=C();if(!game(now)||now.chatId!==c.chatId||snapshot(now)?.source!==snap.source)return;now.chatMetadata[KEY]={source:snap.source,override:corrected};try{await now.saveMetadata();render()}catch(e){alert('Sauvegarde échouée.')}}));
