@@ -1,4 +1,4 @@
-// Caribbean Nights 1.2.1 — archive loader, browser installer and HUD.
+// Caribbean Nights 1.2.2 — archive loader, browser installer and HUD.
 const KEY='caribbean_nights_v1', WORLD='CaribbeanNights_SantaPalmera', TITLE='Leisure Suit Larry — Caribbean Nights';
 const ZIP='Caribbean_Nights_Extension_v1.1.0.zip', SHA='fe52a7f14ea5f66bc5e1769c99cdb4d4f58fee13edd576bacce8084ea8333fb9';
 const PREFIX='Caribbean_Nights_Extension/';
@@ -63,7 +63,8 @@ async function confirmPersonaSave(){
  throw Error('Sauvegarde de Larry non confirmée. Garder cette page ouverte, vérifier la connexion puis relancer.');
 }
 async function install(){
- if(busy||!entries)return;
+ if(busy)return;
+ if(!entries){report('Sélectionne d’abord le ZIP original avec le bouton Choisir le ZIP.');return;}
  if(!confirm('Installer la carte, le lorebook et la persona Larry ? Les ressources existantes ne seront pas remplacées.'))return;
  busy=true;
  try{
@@ -134,9 +135,12 @@ function render(){
 async function init(){
  if(document.getElementById('cn12-settings'))return;
  const c=C();if(!c)return;
- const settings=E('section');settings.id='cn12-settings';settings.append(E('h4','Caribbean Nights — 1.2.1'));
- status=E('p','Recherche du pack graphique…');const input=E('input');input.type='file';input.accept='.zip,application/zip';input.onchange=async()=>{try{const file=input.files[0];if(!file)return;const b=await file.arrayBuffer();await unpack(b);try{await cache(b)}catch(e){console.warn('[CN] cache',e)}report('Pack chargé. Appuie sur Installer le RPG.');render()}catch(e){report(e.message)}};
- settings.append(status,E('p','Charge le ZIP v1.1.0 original si le pack n’est pas encore présent.'),input,B('Installer le RPG',install));
+ const settings=E('section');settings.id='cn12-settings';settings.append(E('h4','Caribbean Nights — 1.2.2'));
+ status=E('p','Recherche du pack graphique…');const input=E('input');input.type='file';input.accept='.zip,application/zip';input.onchange=async()=>{try{const file=input.files[0];if(!file)return;report('Vérification de '+file.name+'…');const b=await file.arrayBuffer();await unpack(b);try{await cache(b)}catch(e){console.warn('[CN] cache',e)}report('Pack chargé. Appuie sur Installer le RPG.');render()}catch(e){report(e.message)}};
+ input.hidden=true;
+ const pick=B('Choisir le ZIP',()=>{input.value='';input.click()});
+ const actions=E('div',undefined,'cn12-row');actions.append(pick,B('Installer le RPG',install));
+ settings.append(status,E('p','Charge le ZIP v1.1.0 original si le pack n’est pas encore présent.'),input,actions);
  const holder=document.querySelector('#extensions_settings2')||document.querySelector('#extensions_settings');if(holder)holder.append(settings);else document.body.append(settings);
  panel=E('section');panel.id='cn12-panel';panel.hidden=true;
  const head=E('div',undefined,'cn12-head');head.append(E('strong','CARIBBEAN NIGHTS'),B('− / +',()=>{collapsed=!collapsed;render()}));content=E('div',undefined,'cn12-content');panel.append(head,content);document.body.append(panel);
