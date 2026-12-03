@@ -1,4 +1,4 @@
-// Caribbean Nights 1.2.2 — archive loader, browser installer and HUD.
+// Caribbean Nights 1.2.3 — archive loader, browser installer and HUD.
 const KEY='caribbean_nights_v1', WORLD='CaribbeanNights_SantaPalmera', TITLE='Leisure Suit Larry — Caribbean Nights';
 const ZIP='Caribbean_Nights_Extension_v1.1.0.zip', SHA='fe52a7f14ea5f66bc5e1769c99cdb4d4f58fee13edd576bacce8084ea8333fb9';
 const PREFIX='Caribbean_Nights_Extension/';
@@ -87,7 +87,10 @@ async function install(){
   report('Installation de la persona…');
   if(!personaIds().length){
    const desc=txt('game/persona.txt').trim().replace(/\s+/g,' '),avatar=await dataUrl(get('game/CaribbeanNights_Larry.png'));
-   await c.executeSlashCommandsWithOptions('/persona-create name="Larry Laffer" title="Caribbean Nights" description='+JSON.stringify(desc)+' avatar='+JSON.stringify(avatar)+' avatarPromptResize=false select=false');
+   const createPersona=c.SlashCommandParser?.commands?.['persona-create']?.callback;
+   if(typeof createPersona!=='function')throw Error('Commande native /persona-create indisponible.');
+   // Keep the full-size image out of the slash parser; use the same native handler.
+   await createPersona({name:'Larry Laffer',title:'Caribbean Nights',description:desc,avatar,avatarPromptResize:'false',select:'false'});
    if(!personaIds().length)throw Error('Création persona non confirmée. Vérifier la commande /persona-create.');
   }
   report('Vérification de la sauvegarde de Larry…');
@@ -135,7 +138,7 @@ function render(){
 async function init(){
  if(document.getElementById('cn12-settings'))return;
  const c=C();if(!c)return;
- const settings=E('section');settings.id='cn12-settings';settings.append(E('h4','Caribbean Nights — 1.2.2'));
+ const settings=E('section');settings.id='cn12-settings';settings.append(E('h4','Caribbean Nights — 1.2.3'));
  status=E('p','Recherche du pack graphique…');const input=E('input');input.type='file';input.accept='.zip,application/zip';input.onchange=async()=>{try{const file=input.files[0];if(!file)return;report('Vérification de '+file.name+'…');const b=await file.arrayBuffer();await unpack(b);try{await cache(b)}catch(e){console.warn('[CN] cache',e)}report('Pack chargé. Appuie sur Installer le RPG.');render()}catch(e){report(e.message)}};
  input.hidden=true;
  const pick=B('Choisir le ZIP',()=>{input.value='';input.click()});
