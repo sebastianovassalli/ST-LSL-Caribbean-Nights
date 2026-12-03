@@ -1,4 +1,4 @@
-// Caribbean Nights 1.2.0 — archive loader, browser installer and HUD.
+// Caribbean Nights 1.2.1 — archive loader, browser installer and HUD.
 const KEY='caribbean_nights_v1', WORLD='CaribbeanNights_SantaPalmera', TITLE='Leisure Suit Larry — Caribbean Nights';
 const ZIP='Caribbean_Nights_Extension_v1.1.0.zip', SHA='fe52a7f14ea5f66bc5e1769c99cdb4d4f58fee13edd576bacce8084ea8333fb9';
 const PREFIX='Caribbean_Nights_Extension/';
@@ -48,12 +48,26 @@ async function post(path,payload,multipart=false){
 }
 function dataUrl(bytes){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(new Blob([bytes],{type:'image/png'}))})}
 function personaIds(){return Object.entries(C()?.powerUserSettings?.personas||{}).filter(([,n])=>n==='Larry Laffer').map(([id])=>id)}
+async function confirmPersonaSave(){
+ const c=C(),expected=personaIds().map(id=>[id,c.powerUserSettings.persona_descriptions?.[id]?.description||'']);
+ if(!expected.length)throw Error('Persona Larry absente.');
+ // /persona-create resolves before SillyTavern's debounced settings save.
+ // Read back the saved profile before allowing an immediate page reload.
+ c.saveSettingsDebounced();
+ const deadline=Date.now()+10000;
+ do{
+  const result=await post('/api/settings/get',{}),saved=JSON.parse(result.settings).power_user;
+  if(expected.every(([id,description])=>saved?.personas?.[id]==='Larry Laffer'&&saved?.persona_descriptions?.[id]?.description===description))return;
+  await new Promise(resolve=>setTimeout(resolve,250));
+ }while(Date.now()<deadline);
+ throw Error('Sauvegarde de Larry non confirmée. Garder cette page ouverte, vérifier la connexion puis relancer.');
+}
 async function install(){
  if(busy||!entries)return;
  if(!confirm('Installer la carte, le lorebook et la persona Larry ? Les ressources existantes ne seront pas remplacées.'))return;
  busy=true;
  try{
-  const c=C();if(!c?.getRequestHeaders||!c.getCharacters||!c.executeSlashCommandsWithOptions||!c.powerUserSettings||!c.getWorldInfoNames)throw Error('API SillyTavern incompatible.');
+  const c=C();if(!c?.getRequestHeaders||!c.getCharacters||!c.executeSlashCommandsWithOptions||!c.powerUserSettings||!c.getWorldInfoNames||!c.saveSettingsDebounced)throw Error('API SillyTavern incompatible.');
   report('Installation du lorebook…');
   await c.updateWorldInfoList?.();
   if(!c.getWorldInfoNames().includes(WORLD)){
@@ -75,6 +89,8 @@ async function install(){
    await c.executeSlashCommandsWithOptions('/persona-create name="Larry Laffer" title="Caribbean Nights" description='+JSON.stringify(desc)+' avatar='+JSON.stringify(avatar)+' avatarPromptResize=false select=false');
    if(!personaIds().length)throw Error('Création persona non confirmée. Vérifier la commande /persona-create.');
   }
+  report('Vérification de la sauvegarde de Larry…');
+  await confirmPersonaSave();
   report('Ressources présentes. Ouvre la carte Caribbean Nights puis utilise « Jouer Larry ».');
   render();
  }catch(e){report('Installation interrompue : '+e.message+' — relancer pour reprendre, sans écrasement.');console.error('[CN]',e)}finally{busy=false}
@@ -118,7 +134,7 @@ function render(){
 async function init(){
  if(document.getElementById('cn12-settings'))return;
  const c=C();if(!c)return;
- const settings=E('section');settings.id='cn12-settings';settings.append(E('h4','Caribbean Nights — 1.2.0'));
+ const settings=E('section');settings.id='cn12-settings';settings.append(E('h4','Caribbean Nights — 1.2.1'));
  status=E('p','Recherche du pack graphique…');const input=E('input');input.type='file';input.accept='.zip,application/zip';input.onchange=async()=>{try{const file=input.files[0];if(!file)return;const b=await file.arrayBuffer();await unpack(b);try{await cache(b)}catch(e){console.warn('[CN] cache',e)}report('Pack chargé. Appuie sur Installer le RPG.');render()}catch(e){report(e.message)}};
  settings.append(status,E('p','Charge le ZIP v1.1.0 original si le pack n’est pas encore présent.'),input,B('Installer le RPG',install));
  const holder=document.querySelector('#extensions_settings2')||document.querySelector('#extensions_settings');if(holder)holder.append(settings);else document.body.append(settings);
